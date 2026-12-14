@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050b17">
+<title>REWARD VAULT</title>
+<style>
+  :root {
+    --bg: #050b17;
+    --bg-2: #0b1a33;
+    --mint: #5dffc0;
+    --neon: #2bff88;
+    --blue: #3ab4ff;
+    --gold: #ffd166;
+    --danger: #ff8a7a;
+    --text: #eaf6ff;
+    --muted: #8fa6c2;
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-strong: rgba(255, 255, 255, 0.1);
+    --line: rgba(93, 255, 192, 0.2);
+    --radius: 22px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+
+  /* The dashboard sections are direct children of <main>, so they need their own flex stack to get the same spacing as everything else. */
+  #dash {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+      radial-gradient(120% 70% at 50% -12%, #14336a 0%, transparent 60%),
+      radial-gradient(90% 60% at 100% 100%, #0c2a3a 0%, transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  .ambient {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0;
+  }
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(70px); opacity: 0.35;
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+  .orb.a { width: 320px; height: 320px; background: var(--neon); top: -120px; left: -100px; }
+  .orb.b { width: 280px; height: 280px; background: var(--blue); bottom: 10%; right: -120px; animation-delay: -6s; }
+  .orb.c { width: 200px; height: 200px; background: var(--gold); top: 45%; left: 60%; opacity: 0.12; animation-delay: -11s; }
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0) scale(1); }
+    to   { transform: translate3d(30px, -40px, 0) scale(1.08); }
+  }
+
+  .app {
+    position: relative; z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 14px)
+      max(18px, env(safe-area-inset-right, 0px))
+      calc(env(safe-area-inset-bottom, 0px) + 36px)
+      max(18px, env(safe-area-inset-left, 0px));
+    display: flex; flex-direction: column; gap: 16px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 16px; letter-spacing: 0.14em;
+    background: linear-gradient(90deg, #ffffff, var(--mint));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .gem {
+    width: 16px; height: 16px; transform: rotate(45deg);
+    border-radius: 4px;
+    background: linear-gradient(135deg, var(--mint), var(--neon) 55%, var(--blue));
+    box-shadow: 0 0 18px rgba(43, 255, 136, 0.7);
+  }
+  .icon-btn {
+    width: 44px; height: 44px; border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--glass);
+    color: var(--text); font-size: 20px; cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s ease;
+  }
+  .icon-btn:active { transform: scale(0.94); background: var(--glass-strong); }
+
+  /* ---------- Surfaces ---------- */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .card { padding: 20px; }
+
+  .section-title {
+    margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--muted);
+  }
+
+  /* ---------- Banner ---------- */
+  .banner {
+    padding: 12px 14px; border-radius: 16px;
+    background: rgba(255, 138, 122, 0.12);
+    border: 1px solid rgba(255, 138, 122, 0.35);
+    color: #ffd6cf; font-size: 14px; line-height: 1.4;
+  }
+
+  /* ---------- Onboarding ---------- */
+  .onboard {
+    padding: 30px 22px 26px;
+    text-align: center;
+    background:
+      radial-gradient(90% 60% at 50% 0%, rgba(43, 255, 136, 0.22), transparent 70%),
+      var(--glass);
+  }
+  .onboard .orb-mark {
+    width: 84px; height: 84px; margin: 0 auto 18px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #ffffff, var(--mint) 35%, var(--neon) 65%, transparent 72%);
+    box-shadow: 0 0 60px rgba(43, 255, 136, 0.55);
+    animation: breathe 3.6s ease-in-out infinite;
+  }
+  .onboard h1 {
+    margin: 0 0 10px; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em;
+  }
+  .onboard p { margin: 0 0 22px; color: var(--muted); font-size: 16px; line-height: 1.5; }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    min-height: 52px; padding: 0 20px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font: inherit; font-weight: 800; font-size: 15px; letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.25s ease, opacity 0.2s ease, background 0.2s ease;
+    touch-action: manipulation;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--mint), var(--neon));
+    color: #03190f;
+    border-color: transparent;
+    box-shadow: 0 14px 40px -12px rgba(43, 255, 136, 0.75);
+  }
+  .btn.primary:active:not(:disabled) { box-shadow: 0 6px 18px -10px rgba(43, 255, 136, 0.7); }
+  .btn.gold {
+    border-color: rgba(255, 209, 102, 0.45);
+    color: var(--gold);
+    background: rgba(255, 209, 102, 0.08);
+  }
+  .btn.quiet {
+    background: transparent; color: var(--muted); min-height: 44px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .btn.danger {
+    border-color: rgba(255, 138, 122, 0.4);
+    color: var(--danger);
+    background: rgba(255, 138, 122, 0.08);
+  }
+  .btn.xl { width: 100%; min-height: 60px; font-size: 16px; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row > .btn { flex: 1; }
+
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Vault hero ---------- */
+  .vault {
+    position: relative; overflow: hidden;
+    padding: 26px 22px 22px;
+    text-align: center;
+    background:
+      linear-gradient(165deg, rgba(93, 255, 192, 0.18), rgba(58, 180, 255, 0.07) 48%, rgba(255, 209, 102, 0.06)),
+      var(--glass);
+    box-shadow:
+      0 34px 80px -32px rgba(43, 255, 136, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: box-shadow 0.4s ease;
+  }
+  .vault::before {
+    content: ""; position: absolute; left: 50%; top: -40%;
+    width: 120%; height: 90%; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(43, 255, 136, 0.22), transparent);
+    pointer-events: none;
+  }
+  .vault.pulse { animation: vaultPulse 0.9s ease-out; }
+  @keyframes vaultPulse {
+    0% { box-shadow: 0 34px 80px -32px rgba(43, 255, 136, 0.45), 0 0 0 0 rgba(43, 255, 136, 0.7); }
+    100% { box-shadow: 0 34px 80px -32px rgba(43, 255, 136, 0.45), 0 0 0 26px rgba(43, 255, 136, 0); }
+  }
+  .vault-label { position: relative; margin: 0; font-size: 15px; color: var(--muted); font-weight: 600; }
+  .balance-wrap {
+    position: relative;
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    margin: 8px 0 6px;
+  }
+  .balance-cur {
+    font-size: 30px; font-weight: 700; color: var(--mint);
+    text-shadow: 0 0 20px rgba(93, 255, 192, 0.5);
+  }
+  .balance {
+    font-size: clamp(52px, 17vw, 84px);
+    font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff 10%, var(--mint) 90%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(93, 255, 192, 0.35));
+  }
+  .balance-ccy { font-size: 16px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; align-self: flex-end; margin-bottom: 10px; }
+  .vault-sub { position: relative; margin: 0 0 20px; font-size: 15px; color: var(--muted); min-height: 1.4em; }
+  .vault-sub strong { color: var(--gold); font-weight: 700; }
+
+  /* ---------- Next reward ---------- */
+  .next-card { padding: 20px; }
+  .next-label { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+  .countdown {
+    margin: 0; font-size: clamp(30px, 9.5vw, 40px); font-weight: 800;
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .bar {
+    margin-top: 16px; height: 10px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08); overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .bar .fill {
+    height: 100%; width: 100%;
+    transform-origin: left center; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--blue), var(--mint), var(--neon));
+    box-shadow: 0 0 16px rgba(43, 255, 136, 0.6);
+    transition: transform 1s linear;
+    border-radius: 99px;
+  }
+
+  .claim-view { text-align: center; }
+  .claim-view.celebrate { animation: celebrateIn 0.6s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes celebrateIn {
+    0% { transform: scale(0.94); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .claim-kicker {
+    margin: 0 0 6px; font-size: 22px; font-weight: 800; line-height: 1.2;
+    color: var(--gold);
+    text-shadow: 0 0 22px rgba(255, 209, 102, 0.45);
+  }
+  .claim-text { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+
+  /* ---------- Motivation ---------- */
+  .motto {
+    margin: 0; text-align: center; font-size: 16px; color: var(--muted);
+    min-height: 1.5em; padding: 0 6px;
+    transition: opacity 0.6s ease;
+  }
+  .motto.fade { opacity: 0; }
+
+  /* ---------- Stats ---------- */
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .stat {
+    padding: 14px 14px 13px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    min-width: 0;
+  }
+  .stat .k { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .stat .v {
+    display: block; font-size: 20px; font-weight: 800;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .stat.earned .v { color: var(--mint); }
+  .stat.withdrawn .v { color: var(--gold); }
+  .stat.saved .v { color: var(--blue); }
+
+  /* ---------- Milestones ---------- */
+  .group-note { margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+  .badges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .badge {
+    position: relative; padding: 14px; border-radius: 18px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.025);
+    display: flex; flex-direction: column; gap: 4px;
+    min-width: 0;
+  }
+  .badge strong { font-size: 16px; font-weight: 800; }
+  .badge span { font-size: 13px; color: var(--muted); }
+  .badge.done {
+    border: 1px solid rgba(93, 255, 192, 0.5);
+    border-style: solid;
+    background: linear-gradient(150deg, rgba(93, 255, 192, 0.18), rgba(58, 180, 255, 0.06));
+    box-shadow: 0 10px 30px -16px rgba(43, 255, 136, 0.6);
+  }
+  .badge.done strong { color: var(--mint); }
+  .badge.done.bonus {
+    border-color: rgba(255, 209, 102, 0.6);
+    background: linear-gradient(150deg, rgba(255, 209, 102, 0.2), rgba(93, 255, 192, 0.06));
+    box-shadow: 0 10px 30px -16px rgba(255, 209, 102, 0.55);
+  }
+  .badge.done.bonus strong { color: var(--gold); }
+  .badge.done.bonus span { color: #e9d9a6; }
+  .badge.locked { opacity: 0.6; }
+  .badge.done::after {
+    content: ""; position: absolute; top: 14px; right: 14px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--neon); box-shadow: 0 0 10px var(--neon);
+  }
+
+  /* ---------- History ---------- */
+  .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .history li {
+    display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; align-items: center;
+    padding: 13px 14px 13px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .history .bar-mark { width: 4px; height: 100%; min-height: 36px; border-radius: 4px; background: var(--mint); box-shadow: 0 0 12px var(--mint); }
+  .history li.withdraw .bar-mark { background: var(--gold); box-shadow: 0 0 12px var(--gold); }
+  .history li.reset .bar-mark { background: var(--muted); box-shadow: none; }
+  .history .title { font-weight: 700; font-size: 15px; }
+  .history .meta { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .history .amt { text-align: right; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .history li.earn .amt { color: var(--mint); }
+  .history li.withdraw .amt { color: var(--gold); }
+  .history li.reset .amt { color: var(--muted); font-weight: 600; }
+  .history .after { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+  .empty {
+    text-align: center; padding: 26px 12px;
+    border-radius: 18px;
+    border: 1px dashed rgba(93, 255, 192, 0.3);
+    background: radial-gradient(70% 90% at 50% 0%, rgba(93, 255, 192, 0.1), transparent);
+  }
+  .empty strong { display: block; font-size: 17px; margin-bottom: 6px; }
+  .empty p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+  .foot {
+    margin: 4px 4px 0; font-size: 13px; color: var(--muted); line-height: 1.5; text-align: center;
+  }
+
+  /* ---------- Dialogs ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(2, 6, 14, 0.62);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity 0.25s ease;
+  }
+  .overlay.open { opacity: 1; }
+  .sheet {
+    width: 100%; max-width: 520px;
+    max-height: 92vh; overflow-y: auto;
+    padding: 22px 20px calc(env(safe-area-inset-bottom, 0px) + 22px);
+    border-radius: 28px 28px 0 0;
+    background:
+      linear-gradient(170deg, rgba(93, 255, 192, 0.12), transparent 40%),
+      #0c1b33;
+    border: 1px solid var(--line); border-bottom: none;
+    box-shadow: 0 -30px 80px -20px rgba(0, 0, 0, 0.8);
+    transform: translateY(40px); transition: transform 0.3s cubic-bezier(.2,.8,.2,1);
+  }
+  .overlay.open .sheet { transform: translateY(0); }
+  .grabber { width: 40px; height: 5px; border-radius: 9px; background: rgba(255,255,255,0.2); margin: 0 auto 16px; }
+  .sheet h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; }
+  .sheet .lead { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+  .amount-field {
+    width: 100%; height: 72px; padding: 0 18px;
+    border-radius: 18px; border: 1px solid var(--line);
+    background: rgba(0, 0, 0, 0.28);
+    color: var(--text);
+    font: inherit; font-size: 34px; font-weight: 800; text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+  .amount-field:focus { border-color: var(--mint); box-shadow: 0 0 0 4px rgba(93, 255, 192, 0.15); }
+  .amount-field::placeholder { color: rgba(143, 166, 194, 0.5); }
+  .hint { min-height: 1.4em; margin: 10px 2px 16px; font-size: 14px; color: var(--muted); text-align: center; line-height: 1.4; }
+  .hint.error { color: var(--danger); }
+
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+  .chip {
+    min-height: 44px; border-radius: 14px;
+    border: 1px solid var(--line); background: rgba(255,255,255,0.05);
+    color: var(--text); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .chip:active:not(:disabled) { transform: scale(0.95); }
+  .chip:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .settings-block {
+    padding: 16px; border-radius: 18px; margin-bottom: 12px;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .settings-block h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+  .settings-block p { margin: 0 0 14px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .reset-confirm {
+    margin-top: 12px; padding: 14px; border-radius: 16px;
+    background: rgba(255, 138, 122, 0.08); border: 1px solid rgba(255, 138, 122, 0.35);
+  }
+  .reset-confirm p { margin: 0 0 12px; font-size: 14px; color: #ffd6cf; line-height: 1.45; }
+
+  .sheet-close { margin-top: 8px; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; z-index: 80;
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    transform: translate(-50%, -140%);
+    width: calc(100% - 36px); max-width: 480px;
+    padding: 14px 16px; border-radius: 18px;
+    background: rgba(12, 27, 51, 0.92);
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.8), 0 0 30px -10px rgba(43, 255, 136, 0.5);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    font-size: 15px; font-weight: 600; text-align: center; line-height: 1.4;
+    transition: transform 0.4s cubic-bezier(.2,.9,.3,1.1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast.gold { border-color: rgba(255, 209, 102, 0.5); color: var(--gold); }
+
+  /* ---------- Confetti ---------- */
+  .confetti {
+    position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90;
+  }
+  .confetti i {
+    position: absolute; top: -20px; width: 8px; height: 12px; border-radius: 2px;
+    opacity: 0.95;
+    animation-name: fall; animation-timing-function: cubic-bezier(.2,.6,.4,1); animation-fill-mode: forwards;
+  }
+  @keyframes fall {
+    0%   { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--rot)); opacity: 0; }
+  }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    .orb { animation: none; }
+    .confetti { display: none; }
+  }
+
+  @media (max-width: 360px) {
+    .stats { grid-template-columns: 1fr; }
+    .badges { grid-template-columns: 1fr; }
+    .chips { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true">
+  <span class="orb a"></span>
+  <span class="orb b"></span>
+  <span class="orb c"></span>
+</div>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="gem" aria-hidden="true"></span>REWARD VAULT</div>
+    <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings" hidden>&#9881;</button>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <!-- Onboarding -->
+  <section id="onboard" class="glass card onboard" hidden aria-labelledby="onboardTitle">
+    <div class="orb-mark" aria-hidden="true"></div>
+    <h1 id="onboardTitle">Your vault is ready.</h1>
+    <p>Every full 24 hours without nicotine adds $10 CAD to your vault. Start the clock when you're ready, and the first reward lands one day later.</p>
+    <button id="startBtn" class="btn primary xl" type="button">START MY NICOTINE-FREE JOURNEY</button>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dash" hidden>
+
+    <section class="glass vault" id="vault" aria-labelledby="vaultLabel">
+      <p class="vault-label" id="vaultLabel">Saved in your vault</p>
+      <div class="balance-wrap" aria-live="polite">
+        <span class="balance-cur" aria-hidden="true">$</span>
+        <span class="balance" id="balance">0.00</span>
+        <span class="balance-ccy">CAD</span>
+      </div>
+      <p class="vault-sub" id="vaultSub">Earned and not yet withdrawn.</p>
+      <button id="cashBtn" class="btn gold xl" type="button">CASH OUT / SPEND</button>
+    </section>
+
+    <section class="glass next-card" aria-live="polite" aria-labelledby="nextTitle">
+      <div id="countdownView">
+        <p class="next-label" id="nextTitle">Your next $10 unlocks in</p>
+        <p class="countdown" id="countdown">--h --m --s</p>
+        <div class="bar" aria-hidden="true"><div class="fill" id="barFill"></div></div>
+      </div>
+
+      <div id="claimView" class="claim-view" hidden>
+        <p class="claim-kicker" id="claimHeadline">YOU DID IT. YOU'VE EARNED $10!</p>
+        <p class="claim-text" id="claimText">Your reward is ready. Claim it whenever you like.</p>
+        <button id="claimBtn" class="btn primary xl" type="button">CLAIM MY $10 REWARD</button>
+      </div>
+    </section>
+
+    <p class="motto" id="motto"></p>
+
+    <section class="glass card" aria-labelledby="progressTitle">
+      <h2 class="section-title" id="progressTitle">Your progress</h2>
+      <div class="stats">
+        <div class="stat"><span class="k">Nicotine-free</span><span class="v" id="statElapsed">0h 00m</span></div>
+        <div class="stat"><span class="k">Full days this attempt</span><span class="v" id="statDays">0</span></div>
+        <div class="stat"><span class="k">Rewards claimed, all time</span><span class="v" id="statClaims">0</span></div>
+        <div class="stat saved"><span class="k">Saved right now</span><span class="v" id="statSaved">$0.00</span></div>
+        <div class="stat earned"><span class="k">Total ever earned</span><span class="v" id="statEarned">$0.00</span></div>
+        <div class="stat withdrawn"><span class="k">Total withdrawn</span><span class="v" id="statWithdrawn">$0.00</span></div>
+      </div>
+    </section>
+
+    <section class="glass card" aria-labelledby="milestoneTitle">
+      <h2 class="section-title" id="milestoneTitle">Milestones</h2>
+      <p class="group-note">Each full day pays $10. Weekly badges are bonus recognition only and add no money.</p>
+      <div class="badges" id="badges"></div>
+    </section>
+
+    <section class="glass card" aria-labelledby="historyTitle">
+      <h2 class="section-title" id="historyTitle">History</h2>
+      <ol class="history" id="history"></ol>
+      <div class="empty" id="emptyHistory">
+        <strong>Your vault is open.</strong>
+        <p>The first $10 lands 24 hours after you start. Every reward, withdrawal, and reset will show up here.</p>
+      </div>
+    </section>
+
+    <p class="foot">
+      Progress is stored only in this browser. Clearing this site's website data may erase it.
+      This is a self-tracking tool and cannot verify nicotine use.
+    </p>
+  </main>
+</div>
+
+<!-- Cash out dialog -->
+<div id="cashModal" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cashTitle">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="cashTitle">Cash out or spend</h2>
+    <p class="lead" id="cashLead">Withdraw part of your saved balance. Your total earned stays the same.</p>
+
+    <label for="cashInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Amount to withdraw in dollars</label>
+    <input id="cashInput" class="amount-field" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="cashHint">
+
+    <div class="chips" role="group" aria-label="Quick amounts">
+      <button class="chip" type="button" data-chip="500">$5</button>
+      <button class="chip" type="button" data-chip="1000">$10</button>
+      <button class="chip" type="button" data-chip="2000">$20</button>
+      <button class="chip" type="button" data-chip="all">All</button>
+    </div>
+
+    <p class="hint" id="cashHint" aria-live="polite"></p>
+
+    <div class="btn-row">
+      <button id="cashCancel" class="btn" type="button">Cancel</button>
+      <button id="cashConfirm" class="btn gold" type="button" disabled>CASH OUT</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings dialog -->
+<div id="settingsModal" class="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="grabber" aria-hidden="true"></div>
+    <h2 id="settingsTitle">Settings</h2>
+    <p class="lead">Quiet controls for the quit clock and your local data.</p>
+
+    <div class="settings-block">
+      <h3>Quit clock</h3>
+      <p id="settingsAttemptInfo">Starting over restarts the clock only. Your balance, earnings, withdrawals, and history stay.</p>
+      <button id="resetBtn" class="btn danger xl" type="button">RESET QUIT CLOCK</button>
+      <div id="resetConfirm" class="reset-confirm" hidden>
+        <p>Reset the clock now? Any rewards you already earned in this attempt are claimed first, so nothing is lost. Your saved money stays.</p>
+        <div class="btn-row">
+          <button id="resetCancel" class="btn" type="button">Cancel</button>
+          <button id="resetConfirmBtn" class="btn danger" type="button">RESET CLOCK</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-block">
+      <h3>About your data</h3>
+      <p>Everything lives in this browser's local storage. Clearing website data for this page can erase your vault. Nothing is sent anywhere.</p>
+    </div>
+
+    <button id="settingsClose" class="btn quiet sheet-close xl" type="button">Done</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="confetti" class="confetti" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Constants ----------
+  var DAY = 24 * 60 * 60 * 1000;          // a reward interval, in elapsed milliseconds
+  var REWARD = 1000;                      // $10.00 in integer cents
+  var KEY = "rewardVault.v1";
+
+  var MOTTOS = [
+    "One more day. One more $10.",
+    "Your money is staying yours.",
+    "You don't need to buy anything. You've already earned this.",
+    "Another 24 hours without nicotine. That's progress.",
+    "Your reward is waiting. Spend it or keep stacking."
+  ];
+
+  var MILESTONES = [
+    { d: 1, label: "24 hours" },
+    { d: 2, label: "48 hours" },
+    { d: 3, label: "72 hours" },
+    { d: 4, label: "96 hours" },
+    { d: 7, label: "7 days", bonus: true },
+    { d: 14, label: "14 days", bonus: true },
+    { d: 30, label: "30 days", bonus: true }
+  ];
+
+  // ---------- State ----------
+  var state;
+  var storageOk = true;
+  var busy = false;
+  var displayedCents = 0;
+  var seenPending = 0;
+  var lastRenderedDays = -1;
+  var mottoIndex = 0;
+  var openDialogEl = null;
+  var lastFocus = null;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  function $(id) { return document.getElementById(id); }
+
+  // ---------- Storage ----------
+  function probeStorage() {
+    try {
+      var k = "__rv_probe__";
+      window.localStorage.setItem(k, "1");
+      window.localStorage.removeItem(k);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function blankState() {
+    return { v: 1, attempt: null, totalEarnedCents: 0, withdrawnCents: 0, history: [], pastAttempts: [] };
+  }
+
+  function isValidState(s) {
+    if (!s || typeof s !== "object" || s.v !== 1) return false;
+    if (typeof s.totalEarnedCents !== "number" || typeof s.withdrawnCents !== "number") return false;
+    if (!Array.isArray(s.history) || !Array.isArray(s.pastAttempts)) return false;
+    if (s.attempt !== null) {
+      if (typeof s.attempt !== "object" || typeof s.attempt.id !== "string") return false;
+      if (typeof s.attempt.startedAt !== "number" || typeof s.attempt.claimed !== "number") return false;
+    }
+    return true;
+  }
+
+  function loadState() {
+    if (!storageOk) return blankState();
+    var raw;
+    try {
+      raw = window.localStorage.getItem(KEY);
+    } catch (e) {
+      storageOk = false;
+      return blankState();
+    }
+    if (!raw) return blankState();
+    try {
+      var parsed = JSON.parse(raw);
+      if (isValidState(parsed)) return parsed;
+      throw new Error("invalid shape");
+    } catch (e) {
+      try { window.localStorage.setItem(KEY + ".backup", raw); } catch (_) { /* ignore */ }
+      showBanner("Saved progress could not be read, so a backup was kept and the vault started fresh.");
+      return blankState();
+    }
+  }
+
+  function save() {
+    if (!storageOk) return false;
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      storageOk = false;
+      showBanner("Storage is full or blocked, so new progress will not survive a reload. Free some space or allow site data.");
+      return false;
+    }
+  }
+
+  function showBanner(msg) {
+    var b = $("banner");
+    b.textContent = msg;
+    b.hidden = false;
+  }
+
+  // ---------- Money (integer cents only) ----------
+  function fmtNum(c) {
+    var neg = c < 0;
+    var a = Math.abs(c);
+    var whole = Math.floor(a / 100).toLocaleString("en-CA");
+    var frac = String(a % 100);
+    if (frac.length < 2) frac = "0" + frac;
+    return (neg ? "\u2212" : "") + whole + "." + frac;
+  }
+
+  function fmtMoney(c) {
+    return "$" + fmtNum(c);
+  }
+
+  // Whole dollars drop the cents, so $10 reads as "$10" and $30 as "$30".
+  function fmtDollars(c) {
+    return c % 100 === 0 ? "$" + (Math.abs(c) / 100).toLocaleString("en-CA") : fmtMoney(c);
+  }
+
+  function parseAmount(raw) {
+    var s = String(raw).trim().replace(/[$,\s]/g, "");
+    if (!/^\d{1,9}(\.\d{1,2})?$/.test(s)) return null;
+    var parts = s.split(".");
+    var whole = parseInt(parts[0], 10);
+    var frac = parseInt(((parts[1] || "") + "00").slice(0, 2), 10);
+    return whole * 100 + frac;
+  }
+
+  function balance() {
+    return state.totalEarnedCents - state.withdrawnCents;
+  }
+
+  // ---------- Time math (timestamps only, never a counter) ----------
+  function elapsedMs(now) {
+    if (!state.attempt) return 0;
+    return Math.max(0, now - state.attempt.startedAt);
+  }
+
+  function fullDays(now) {
+    return Math.floor(elapsedMs(now) / DAY);
+  }
+
+  function pendingRewards(now) {
+    if (!state.attempt) return 0;
+    return Math.max(0, fullDays(now) - state.attempt.claimed);
+  }
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function formatCountdown(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    return pad(h) + "h " + pad(m) + "m " + pad(sec) + "s";
+  }
+
+  function formatElapsed(ms) {
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    if (d > 0) return d + "d " + pad(h) + "h " + pad(m) + "m";
+    return pad(h) + "h " + pad(m) + "m " + pad(sec) + "s";
+  }
+
+  function fmtDate(ts) {
+    try {
+      return new Date(ts).toLocaleString("en-CA", {
+        month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"
+      });
+    } catch (e) {
+      return new Date(ts).toString();
+    }
+  }
+
+  function newId(now, prefix) {
+    return prefix + now.toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  // ---------- Ledger actions ----------
+  // Credits every completed 24-hour interval that has not been claimed yet.
+  // Each milestone has a deterministic id (attemptId:k), so repeated calls
+  // (refresh, reopen, double tap) can never credit the same milestone twice.
+  function claimDue(now) {
+    var a = state.attempt;
+    if (!a) return 0;
+    var due = fullDays(now);
+    var count = 0;
+    while (a.claimed < due) {
+      var k = a.claimed + 1;
+      var id = a.id + ":" + k;
+      var exists = false;
+      for (var i = 0; i < state.history.length; i++) {
+        if (state.history[i].id === id) { exists = true; break; }
+      }
+      if (!exists) {
+        state.totalEarnedCents += REWARD;
+        state.history.push({
+          id: id,
+          type: "earn",
+          ts: a.startedAt + k * DAY,
+          recorded: now,
+          amount: REWARD,
+          title: (k * 24) + "-hour milestone earned",
+          after: balance()
+        });
+        count++;
+      }
+      a.claimed = k;
+    }
+    return count;
+  }
+
+  function startAttempt(now) {
+    state.attempt = { id: newId(now, "q"), startedAt: now, claimed: 0 };
+    save();
+  }
+
+  function resetClock(now) {
+    var a = state.attempt;
+    if (!a) return;
+    var days = fullDays(now);
+    claimDue(now);                         // earned rewards are never lost to a reset
+    state.pastAttempts.push({ id: a.id, startedAt: a.startedAt, endedAt: now, days: days });
+    state.history.push({
+      id: "reset:" + a.id,
+      type: "reset",
+      ts: now,
+      recorded: now,
+      amount: 0,
+      title: "Quit clock reset",
+      detail: days + " full day" + (days === 1 ? "" : "s") + " in the previous attempt",
+      after: balance()
+    });
+    state.attempt = { id: newId(now, "q"), startedAt: now, claimed: 0 };
+    save();
+  }
+
+  function withdraw(cents, now) {
+    if (cents <= 0 || cents > balance()) return false;
+    state.withdrawnCents += cents;
+    state.history.push({
+      id: newId(now, "w"),
+      type: "withdraw",
+      ts: now,
+      recorded: now,
+      amount: -cents,
+      title: "Reward cashed out",
+      after: balance()
+    });
+    save();
+    return true;
+  }
+
+  // ---------- Rendering ----------
+  function showBalance(cents, animate) {
+    var el = $("balance");
+    var from = displayedCents;
+    displayedCents = cents;
+    if (!animate || reduceMotion || from === cents) {
+      el.textContent = fmtNum(cents);
+      return;
+    }
+    var start = performance.now();
+    var dur = 650;
+    function step(t) {
+      var p = Math.min(1, (t - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmtNum(Math.round(from + (cents - from) * eased));
+      if (p < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  function pulseVault() {
+    var v = $("vault");
+    v.classList.remove("pulse");
+    void v.offsetWidth;
+    v.classList.add("pulse");
+  }
+
+  function renderBadges(days) {
+    var wrap = $("badges");
+    wrap.innerHTML = "";
+    MILESTONES.forEach(function (m) {
+      var done = days >= m.d;
+      var el = document.createElement("div");
+      el.className = "badge " + (done ? "done" : "locked") + (m.bonus ? " bonus" : "");
+      var title = document.createElement("strong");
+      title.textContent = m.label;
+      var note = document.createElement("span");
+      if (done) {
+        note.textContent = m.bonus ? "Unlocked \u00b7 bonus badge" : "Unlocked";
+      } else {
+        note.textContent = "Locked \u00b7 day " + m.d;
+      }
+      el.appendChild(title);
+      el.appendChild(note);
+      wrap.appendChild(el);
+    });
+  }
+
+  function renderHistory() {
+    var list = $("history");
+    var empty = $("emptyHistory");
+    var items = state.history.slice().sort(function (x, y) { return y.ts - x.ts; });
+    list.innerHTML = "";
+    empty.hidden = items.length > 0;
+    list.hidden = items.length === 0;
+
+    items.forEach(function (e) {
+      var li = document.createElement("li");
+      li.className = e.type;
+
+      var mark = document.createElement("div");
+      mark.className = "bar-mark";
+
+      var info = document.createElement("div");
+      var t = document.createElement("div");
+      t.className = "title";
+      t.textContent = e.title;
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = fmtDate(e.ts) + (e.detail ? " \u00b7 " + e.detail : "");
+      info.appendChild(t);
+      info.appendChild(meta);
+
+      var amt = document.createElement("div");
+      amt.className = "amt";
+      if (e.type === "earn") amt.textContent = "+" + fmtDollars(e.amount);
+      else if (e.type === "withdraw") amt.textContent = "\u2212" + fmtDollars(-e.amount);
+      else amt.textContent = "\u2014";
+      if (typeof e.after === "number") {
+        var aft = document.createElement("span");
+        aft.className = "after";
+        aft.textContent = "Balance " + fmtMoney(e.after);
+        amt.appendChild(aft);
+      }
+
+      li.appendChild(mark);
+      li.appendChild(info);
+      li.appendChild(amt);
+      list.appendChild(li);
+    });
+  }
+
+  function renderDash(full) {
+    var now = Date.now();
+    var a = state.attempt;
+    if (!a) return;
+
+    var elapsed = elapsedMs(now);
+    var days = fullDays(now);
+    var due = pendingRewards(now);
+    var into = elapsed - days * DAY;
+
+    // Next-reward countdown and progress bar
+    var nextAt = a.startedAt + (days + 1) * DAY;
+    $("countdown").textContent = formatCountdown(nextAt - now);
+    $("barFill").style.transform = "scaleX(" + (into / DAY).toFixed(4) + ")";
+
+    // Claim state vs. countdown
+    var ready = due > 0;
+    $("countdownView").hidden = ready;
+    $("claimView").hidden = !ready;
+    if (ready) {
+      var amt = due * REWARD;
+      $("claimHeadline").textContent = "YOU DID IT. YOU'VE EARNED " + fmtDollars(amt) + "!";
+      $("claimText").textContent = due === 1
+        ? "Your reward is ready. Claim it whenever you like."
+        : due + " rewards are waiting. Claim them all at once.";
+      $("claimBtn").textContent = due === 1
+        ? "CLAIM MY $10 REWARD"
+        : "CLAIM ALL " + due + " REWARDS \u00b7 " + fmtDollars(amt);
+      $("claimBtn").disabled = busy;
+    }
+
+    // Vault and sub text
+    showBalance(balance(), false);
+    $("vaultSub").innerHTML = ready
+      ? "<strong>" + fmtDollars(due * REWARD) + "</strong> ready to claim below."
+      : "Earned and not yet withdrawn.";
+
+    // Stats
+    $("statElapsed").textContent = formatElapsed(elapsed);
+    $("statDays").textContent = String(days);
+    $("statClaims").textContent = String(Math.round(state.totalEarnedCents / REWARD));
+    $("statSaved").textContent = fmtMoney(balance());
+    $("statEarned").textContent = fmtMoney(state.totalEarnedCents);
+    $("statWithdrawn").textContent = fmtMoney(state.withdrawnCents);
+
+    if (full || days !== lastRenderedDays) {
+      lastRenderedDays = days;
+      renderBadges(days);
+    }
+    if (full) renderHistory();
+  }
+
+  function render() {
+    var has = !!state.attempt;
+    $("onboard").hidden = has;
+    $("dash").hidden = !has;
+    $("settingsBtn").hidden = !has;
+    if (has) renderDash(true);
+  }
+
+  function rotateMotto(initial) {
+    var el = $("motto");
+    if (initial) {
+      mottoIndex = Math.floor(Math.random() * MOTTOS.length);
+      el.textContent = MOTTOS[mottoIndex];
+      return;
+    }
+    el.classList.add("fade");
+    setTimeout(function () {
+      mottoIndex = (mottoIndex + 1) % MOTTOS.length;
+      el.textContent = MOTTOS[mottoIndex];
+      el.classList.remove("fade");
+    }, 600);
+  }
+
+  // ---------- Feedback ----------
+  var toastTimer = null;
+  function showToast(msg, tone) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (tone ? " " + tone : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3000);
+  }
+
+  function confetti(n) {
+    if (reduceMotion) return;
+    var layer = $("confetti");
+    var colors = ["#5dffc0", "#2bff88", "#3ab4ff", "#ffd166", "#ffffff"];
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("i");
+      p.style.left = (Math.random() * 100) + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty("--dx", (Math.random() * 180 - 90) + "px");
+      p.style.setProperty("--rot", (Math.random() * 720 - 360) + "deg");
+      p.style.animationDelay = (Math.random() * 220) + "ms";
+      p.style.animationDuration = (1.6 + Math.random() * 1.2) + "s";
+      layer.appendChild(p);
+    }
+    setTimeout(function () { layer.innerHTML = ""; }, 3200);
+  }
+
+  // ---------- Claim ----------
+  function claimNow() {
+    if (busy) return;
+    busy = true;
+    var now = Date.now();
+    var before = balance();
+    var n = claimDue(now);
+    if (n > 0) save();
+    seenPending = pendingRewards(now);
+    showBalance(balance(), true);
+    render();
+    if (n > 0) {
+      pulseVault();
+      confetti(40);
+      var v = $("claimView");
+      v.classList.remove("celebrate");
+      void v.offsetWidth;
+      v.classList.add("celebrate");
+      showToast("+" + fmtDollars(balance() - before) + " added to your vault.");
+    }
+    setTimeout(function () { busy = false; }, 400);
+  }
+
+  // Runs on a 1-second tick. It only reads timestamps, so the countdown stays correct
+  // even if timers were throttled while the page was in the background.
+  function tick() {
+    if (!state.attempt) return;
+    var now = Date.now();
+    var pending = pendingRewards(now);
+    if (pending > seenPending) {
+      // A reward unlocked while the app was open: celebrate once, do not auto-claim.
+      pulseVault();
+      confetti(36);
+      showToast("YOU DID IT. Your $10 reward is ready to claim.", "gold");
+    }
+    seenPending = pending;
+    renderDash(false);
+  }
+
+  // ---------- Dialogs ----------
+  function focusables(root) {
+    return Array.prototype.slice.call(root.querySelectorAll(
+      'button:not([disabled]):not([hidden]), input:not([disabled]):not([hidden]), [href]'
+    )).filter(function (el) { return el.offsetParent !== null; });
+  }
+
+  function openDialog(el, focusSel) {
+    lastFocus = document.activeElement;
+    el.hidden = false;
+    openDialogEl = el;
+    requestAnimationFrame(function () {
+      el.classList.add("open");
+      var target = focusSel ? el.querySelector(focusSel) : focusables(el)[0];
+      if (target) target.focus({ preventScroll: true });
+    });
+  }
+
+  function closeDialog() {
+    if (!openDialogEl) return;
+    var el = openDialogEl;
+    openDialogEl = null;
+    el.classList.remove("open");
+    setTimeout(function () { el.hidden = true; }, 260);
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus({ preventScroll: true });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (!openDialogEl) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeDialog();
+      return;
+    }
+    if (e.key === "Tab") {
+      var items = focusables(openDialogEl);
+      if (!items.length) return;
+      var first = items[0];
+      var last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    }
+  });
+
+  // ---------- Cash out ----------
+  function updateCashUI() {
+    var raw = $("cashInput").value;
+    var c = parseAmount(raw);
+    var bal = balance();
+    var msg = "";
+    var ok = false;
+    var typed = raw.trim() !== "";
+
+    if (bal <= 0) {
+      msg = "You have nothing saved yet. Your first reward lands 24 hours after you start.";
+    } else if (!typed) {
+      msg = "Enter an amount up to " + fmtDollars(bal) + ".";
+    } else if (c === null) {
+      msg = "Use numbers only, like 6 or 6.50.";
+    } else if (c <= 0) {
+      msg = "The amount must be more than $0.00.";
+    } else if (c > bal) {
+      msg = "You only have " + fmtMoney(bal) + " saved.";
+    } else {
+      ok = true;
+      msg = fmtMoney(bal - c) + " will stay in your vault.";
+    }
+
+    var hint = $("cashHint");
+    hint.textContent = msg;
+    hint.classList.toggle("error", typed && !ok);
+
+    var confirm = $("cashConfirm");
+    confirm.disabled = !ok || busy;
+    confirm.textContent = ok ? "CASH OUT " + fmtDollars(c) : "CASH OUT";
+
+    var chips = document.querySelectorAll(".chip");
+    Array.prototype.forEach.call(chips, function (chip) {
+      var amt = chip.getAttribute("data-chip");
+      var need = amt === "all" ? bal : parseInt(amt, 10);
+      chip.disabled = bal <= 0 || need > bal;
+    });
+  }
+
+  function openCash() {
+    $("cashInput").value = "";
+    updateCashUI();
+    openDialog($("cashModal"), "#cashInput");
+  }
+
+  function confirmCash() {
+    if (busy) return;
+    var c = parseAmount($("cashInput").value);
+    if (c === null || c <= 0 || c > balance()) { updateCashUI(); return; }
+    busy = true;
+    var now = Date.now();
+    if (withdraw(c, now)) {
+      closeDialog();
+      showBalance(balance(), true);
+      pulseVault();
+      confetti(18);
+      render();
+      showToast("Cashed out " + fmtDollars(c) + ". " + fmtDollars(balance()) + " still saved.", "gold");
+    }
+    setTimeout(function () { busy = false; }, 400);
+  }
+
+  // ---------- Settings ----------
+  function openSettings() {
+    var total = state.pastAttempts.length;
+    $("settingsAttemptInfo").textContent =
+      "Starting over restarts the clock only. Your balance, earnings, withdrawals, and history stay." +
+      (total ? " Previous attempts recorded: " + total + "." : "");
+    $("resetConfirm").hidden = true;
+    openDialog($("settingsModal"), "#resetBtn");
+  }
+
+  // ---------- Wiring ----------
+  function wire() {
+    $("startBtn").addEventListener("click", function () {
+      if (state.attempt) return;
+      var now = Date.now();
+      startAttempt(now);
+      seenPending = 0;
+      render();
+      showToast("Clock started. Your first $10 lands in 24 hours.");
+      confetti(24);
+    });
+
+    $("claimBtn").addEventListener("click", claimNow);
+    $("cashBtn").addEventListener("click", openCash);
+    $("cashCancel").addEventListener("click", closeDialog);
+    $("cashConfirm").addEventListener("click", confirmCash);
+    $("cashInput").addEventListener("input", updateCashUI);
+    $("cashInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !$("cashConfirm").disabled) { e.preventDefault(); confirmCash(); }
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        var bal = balance();
+        var amt = chip.getAttribute("data-chip");
+        var cents = amt === "all" ? bal : parseInt(amt, 10);
+        $("cashInput").value = fmtNum(cents).replace(/,/g, "");
+        updateCashUI();
+      });
+    });
+
+    $("settingsBtn").addEventListener("click", openSettings);
+    $("settingsClose").addEventListener("click", closeDialog);
+    $("resetBtn").addEventListener("click", function () {
+      $("resetConfirm").hidden = false;
+      $("resetCancel").focus();
+    });
+    $("resetCancel").addEventListener("click", function () {
+      $("resetConfirm").hidden = true;
+      $("resetBtn").focus();
+    });
+    $("resetConfirmBtn").addEventListener("click", function () {
+      if (busy) return;
+      busy = true;
+      resetClock(Date.now());
+      seenPending = 0;
+      closeDialog();
+      render();
+      showToast("New quit clock started. Your " + fmtDollars(balance()) + " is still saved.");
+      setTimeout(function () { busy = false; }, 400);
+    });
+
+    // Backdrop click closes a sheet
+    Array.prototype.forEach.call(document.querySelectorAll(".overlay"), function (ov) {
+      ov.addEventListener("click", function (e) { if (e.target === ov) closeDialog(); });
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) tick();
+    });
+  }
+
+  // ---------- Boot ----------
+  storageOk = probeStorage();
+  if (!storageOk) {
+    showBanner("Local storage is unavailable in this browser, so progress lasts only until this tab closes.");
+  }
+  state = loadState();
+  if (state.attempt) seenPending = pendingRewards(Date.now());
+  displayedCents = balance();
+  $("balance").textContent = fmtNum(displayedCents);
+
+  wire();
+  render();
+  rotateMotto(true);
+  setInterval(function () { rotateMotto(false); }, 14000);
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
